@@ -1,4 +1,4 @@
-import { nodeColor } from "../categoryPresentation";
+import { nodeColor, useCategoryStyle } from "../categoryPresentation";
 import { useEffect, useRef } from "react";
 import * as echarts from "echarts/core";
 import { PieChart } from "echarts/charts";
@@ -35,6 +35,7 @@ export default function CategoryChart({
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.EChartsType | null>(null);
   const themeSignal = useThemeSignal();
+  const categoryStyle = useCategoryStyle();
   const handlers = useRef({ onSelect, onHover, nodes });
   handlers.current = { onSelect, onHover, nodes };
   const total = nodes.reduce((sum, node) => sum + Number(node.total), 0);
@@ -122,7 +123,7 @@ export default function CategoryChart({
             name: node.label,
             value: Number(node.total),
             amount: Number(node.total),
-            itemStyle: { color: nodeColor(node.key) },
+            itemStyle: { color: nodeColor(node.key, categoryStyle(node.key).customColor) },
           })),
         },
       ],
@@ -130,7 +131,7 @@ export default function CategoryChart({
     const instance = chart.current;
     if (!instance) return;
     instance.setOption(option);
-  }, [nodes, currency, themeSignal]);
+  }, [nodes, currency, themeSignal, categoryStyle]);
 
   useEffect(() => {
     chart.current?.dispatchAction({ type: "downplay", seriesIndex: 0 });

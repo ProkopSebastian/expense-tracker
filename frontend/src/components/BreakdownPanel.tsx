@@ -6,10 +6,12 @@ import { PieChart, BarChart3, ChevronRight, Wallet } from "lucide-react";
 import { money, type BreakdownNode, type Summary } from "../api";
 import CategoryChart from "./CategoryChart";
 import CategoryBarChart from "./CategoryBarChart";
+import { useCategoryStyle } from "../categoryPresentation";
 export default function BreakdownPanel({ data }: { data: Summary }) {
   const [path, setPath] = useState<BreakdownNode[]>([]);
   const [hovered, setHovered] = useState<string | null>(null);
   const [view, setView] = useSessionState<"donut" | "bars">("summary.breakdownView", "donut");
+  const categoryStyle = useCategoryStyle();
   const nodes = path.at(-1)?.children ?? data.breakdown;
   const currentTotal = nodes.reduce((sum, node) => sum + Number(node.total), 0);
   const selectNode = (node: BreakdownNode) => {
@@ -136,7 +138,7 @@ export default function BreakdownPanel({ data }: { data: Summary }) {
                     onBlur={() => setHovered(null)}
                   >
                     <span className="flex min-w-0 items-center gap-2.5 text-sm leading-relaxed [&>span:last-child]:wrap-anywhere">
-                      <CategoryIcon categoryKey={node.key} />
+                      <CategoryIcon {...categoryStyle(node.key)} />
                       <span>{node.label}</span>
                     </span>
                     <span className="flex flex-col gap-1 text-right whitespace-nowrap [&_strong]:text-sm [&_strong]:font-medium [&_strong]:tabular-nums [&>span]:text-[11px] [&>span]:text-muted">

@@ -4,7 +4,8 @@ import { Sparkles, Check, ChevronDown, Link2, LoaderCircle, Search, X } from "lu
 import type { Category, ClassificationRow, Relation } from "../domain";
 import { request, useResource, useAction, useLoadMoreSentinel, type Action } from "../hooks";
 import { dayLabel, money } from "../api";
-import { CategorySelect, Notice } from "../components/Forms";
+import { Notice } from "../components/Forms";
+import { CategorySelect } from "../components/CategorySelect";
 import HelpPopover from "../components/HelpPopover";
 
 const CLASSIFICATION_PAGE_SIZE = 25;
@@ -46,46 +47,6 @@ type Choice = { category: string; remember: boolean };
 
 function defaultChoice(row: ClassificationRow): Choice {
   return { category: row.category_key ?? "", remember: row.remember };
-}
-
-function AiProposal({
-  row,
-  categories,
-  changed,
-}: {
-  row: ClassificationRow;
-  categories: Category[];
-  changed: boolean;
-}) {
-  const confidence = row.confidence !== null ? `${Math.round(row.confidence * 100)}%` : null;
-  const proposed = categories.find((item) => item.key === row.category_key)?.label;
-  const summary = changed && proposed
-    ? `AI: ${proposed}${confidence ? ` · ${confidence}` : ""}`
-    : proposed
-      ? `Propozycja AI${confidence ? ` · ${confidence}` : ""}`
-      : "AI nie wie, wybierz kategorię";
-  return (
-    <Popover.Root>
-      <Popover.Trigger
-        className="inline-flex max-w-full items-center gap-1 rounded px-3 text-xs text-muted hover:text-accent disabled:hover:text-muted"
-        aria-label={`${summary}. Dlaczego?`}
-        disabled={!row.rationale}
-      >
-        <Sparkles size={13} className="shrink-0 text-accent" />
-        <span className="truncate">{summary}</span>
-        {row.rationale && <ChevronDown size={13} className="shrink-0" />}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          align="start"
-          sideOffset={6}
-          className="z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-4 text-sm leading-relaxed text-muted shadow-xl"
-        >
-          {row.rationale}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  );
 }
 
 function ClassificationItem({
@@ -148,7 +109,7 @@ function ClassificationItem({
           {row.description}
         </strong>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs leading-relaxed text-muted">
-          {row.date}
+          {dayLabel(row.date)}
           {row.count > 1 && row.members && (
             <Popover.Root>
               <Popover.Trigger className="inline-flex items-center gap-0.5 rounded hover:text-accent">
@@ -187,17 +148,20 @@ function ClassificationItem({
           {amount}
         </strong>
       </div>
-      <div className="col-span-2 flex min-w-0 flex-col items-start gap-0.5 max-lg:-ml-3 sm:col-span-1 [&>span]:w-full">
+      <div className="col-span-2 flex min-w-0 max-lg:-ml-3 sm:col-span-1">
         <CategorySelect
           inline
           categories={categories}
           value={category}
           onChange={(key) => (suggestionId ? onChoice({ ...choice, category: key }) : assign(key))}
           label={`Kategoria ${row.description}`}
+          subject={{ title: row.description, date: dayLabel(row.date), amount }}
+          suggestion={
+            suggestionId && row.category_key
+              ? { categoryKey: row.category_key, confidence: row.confidence, rationale: row.rationale }
+              : undefined
+          }
         />
-        {suggestionId && (
-          <AiProposal row={row} categories={categories} changed={category !== (row.category_key ?? "")} />
-        )}
       </div>
       {suggestionId ? (
         <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1 sm:justify-end">

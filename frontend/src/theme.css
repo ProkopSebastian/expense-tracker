@@ -307,6 +307,13 @@
   }
 }
 
+@custom-variant short (@media (max-height: 720px));
+
+/* Washes an element in the category colour that it sets as --tint. */
+@utility bg-tint {
+  background-color: color-mix(in srgb, var(--tint) 13%, transparent);
+}
+
 @utility card {
   @apply rounded-xl bg-surface ring-1 ring-line/60;
 }

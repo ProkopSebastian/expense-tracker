@@ -95,12 +95,12 @@ const categoryIcons: Record<string, LucideIcon> = {
   uncategorized_expense: CircleHelp,
 };
 
-// Curated icon set offered when creating a custom category — kept small enough to fit
-// a scroll-free picker grid, no search needed.
+// Every icon a built-in category uses is offered here too, so editing one keeps its icon selected.
 export const curatedIcons: Record<string, LucideIcon> = {
   Utensils,
   ShoppingBasket,
   ShoppingBag,
+  Truck,
   Plane,
   Car,
   Bus,
@@ -133,8 +133,25 @@ export const curatedIcons: Record<string, LucideIcon> = {
   BookOpen,
   Smartphone,
   Hotel,
+  Wallet,
+  BriefcaseBusiness,
+  ArrowLeftRight,
   Tag,
 };
+
+function resolveIcon(key: string, customIcon?: string | null): LucideIcon {
+  return (
+    (customIcon ? curatedIcons[customIcon] : undefined) ??
+    categoryIcons[key] ??
+    categoryIcons[key.split("_")[0]] ??
+    Tag
+  );
+}
+
+export function iconName(key: string, customIcon?: string | null): string {
+  const icon = resolveIcon(key, customIcon);
+  return Object.keys(curatedIcons).find((name) => curatedIcons[name] === icon) ?? "Tag";
+}
 
 export default function CategoryIcon({
   categoryKey,
@@ -148,11 +165,7 @@ export default function CategoryIcon({
   size?: number;
 }) {
   const key = categoryKey || "uncategorized_expense";
-  const Icon =
-    (customIcon ? curatedIcons[customIcon] : undefined) ??
-    categoryIcons[key] ??
-    categoryIcons[key.split("_")[0]] ??
-    Tag;
+  const Icon = resolveIcon(key, customIcon);
   return (
     <Icon
       aria-hidden="true"

@@ -9,6 +9,7 @@ export interface Category {
 }
 export interface Meta {
   categories: Category[];
+  category_order: string[];
   accounts: string[];
   ai_enabled: boolean;
 }

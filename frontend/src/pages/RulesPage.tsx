@@ -3,7 +3,8 @@ import { LoaderCircle, Pencil, Search, Trash2 } from "lucide-react";
 import type { Category, Rule } from "../domain";
 import { dayLabel } from "../api";
 import { request, useResource, useAction, useLoadMoreSentinel } from "../hooks";
-import { CategorySelect, Notice, Modal } from "../components/Forms";
+import { Notice, Modal } from "../components/Forms";
+import { CategorySelect } from "../components/CategorySelect";
 import CategoryIcon from "../components/CategoryIcon";
 
 const RULES_PAGE_SIZE = 25;
@@ -78,6 +79,7 @@ function RuleRow({
               value={category}
               onChange={setCategory}
               label={`Kategoria ${rule.name}`}
+              subject={{ title: rule.name }}
             />
             <p className="text-sm leading-relaxed text-muted">
               Zmiana obejmie też wcześniejsze transakcje przypisane

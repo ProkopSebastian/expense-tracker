@@ -8,6 +8,7 @@ import {
   Unlink,
 } from "lucide-react";
 import CategoryIcon from "./CategoryIcon";
+import { useCategoryStyle } from "../categoryPresentation";
 import type { LedgerData, Block } from "../domain";
 import { money, monthLabel } from "../api";
 
@@ -61,6 +62,7 @@ export default function LedgerTable({
   onDissolveCase: (caseId: number) => void;
   onEditCase: (caseId: number) => void;
 }) {
+  const categoryStyle = useCategoryStyle();
   const toggleGroup = (key: string) =>
     onExpandedChange(
       expanded.includes(key)
@@ -204,7 +206,7 @@ export default function LedgerTable({
                           <span
                             className={`inline-flex max-w-64 items-center gap-2 text-xs leading-relaxed ${!row.category_key ? "text-warning" : "text-muted"}`}
                           >
-                            <CategoryIcon categoryKey={row.category_key} />
+                            <CategoryIcon {...categoryStyle(row.category_key)} />
                             {row.category_label}
                           </span>
                         </td>

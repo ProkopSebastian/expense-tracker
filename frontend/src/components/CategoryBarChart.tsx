@@ -1,4 +1,4 @@
-import { nodeColor } from "../categoryPresentation";
+import { nodeColor, useCategoryStyle } from "../categoryPresentation";
 import { useEffect, useMemo, useRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Ellipsis } from "lucide-react";
@@ -17,12 +17,12 @@ const MAX_BARS = 8;
 const OTHER_KEY = "__other__";
 const ICON_SIZE = 18;
 
-function iconImage(key: string, muted: string) {
+function iconImage(style: ReturnType<ReturnType<typeof useCategoryStyle>>, muted: string) {
   const icon =
-    key === OTHER_KEY ? (
+    style.categoryKey === OTHER_KEY ? (
       <Ellipsis size={ICON_SIZE} color={muted} />
     ) : (
-      <CategoryIcon categoryKey={key} size={ICON_SIZE} />
+      <CategoryIcon {...style} size={ICON_SIZE} />
     );
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderToStaticMarkup(icon))}`;
 }
@@ -45,6 +45,7 @@ export default function CategoryBarChart({
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.EChartsType | null>(null);
   const themeSignal = useThemeSignal();
+  const categoryStyle = useCategoryStyle();
   const bars = useMemo<BreakdownNode[]>(() => {
     const sorted = [...nodes].sort((a, b) => Number(b.total) - Number(a.total));
     const shown = sorted.slice(0, MAX_BARS);
@@ -147,7 +148,7 @@ export default function CategoryBarChart({
               {
                 width: ICON_SIZE,
                 height: ICON_SIZE,
-                backgroundColor: { image: iconImage(node.key, muted) },
+                backgroundColor: { image: iconImage(categoryStyle(node.key), muted) },
               },
             ]),
           ),
@@ -170,7 +171,9 @@ export default function CategoryBarChart({
           emphasis: { itemStyle: { shadowBlur: 0 } },
           data: bars.map((node) => ({
             value: Number(node.total),
-            itemStyle: { color: node.key === OTHER_KEY ? muted : nodeColor(node.key) },
+            itemStyle: {
+              color: node.key === OTHER_KEY ? muted : nodeColor(node.key, categoryStyle(node.key).customColor),
+            },
           })),
         },
       ],
@@ -178,7 +181,7 @@ export default function CategoryBarChart({
     const instance = chart.current;
     if (!instance) return;
     instance.setOption(option, { replaceMerge: ["series"] });
-  }, [bars, currency, themeSignal]);
+  }, [bars, currency, themeSignal, categoryStyle]);
 
   useEffect(() => {
     chart.current?.dispatchAction({ type: "downplay", seriesIndex: 0 });

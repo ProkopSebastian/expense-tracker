@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { Category, Block, GroupCase } from "../domain";
 import { request, useAction } from "../hooks";
 import { money } from "../api";
-import { Modal, CategorySelect, Notice } from "./Forms";
+import { Modal, Notice } from "./Forms";
+import { CategorySelect } from "./CategorySelect";
 import AppSelect from "./AppSelect";
 
 export function EditCategoryModal({
