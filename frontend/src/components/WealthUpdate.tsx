@@ -1,7 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from "react";
-import { Check, Plus, X } from "lucide-react";
+import { Check, Coins, Equal, Plus, X } from "lucide-react";
 import type { Asset, AssetKind, Snapshot } from "../domain";
 import { request, useAction, useResource } from "../hooks";
 import { dayLabel, money } from "../api";
@@ -18,6 +18,7 @@ export interface UpdateTarget {
 }
 
 const NEW_ASSET = { kind: "account" as AssetKind, name: "", currency: "PLN" };
+const currencyNames = new Intl.DisplayNames(["pl"], { type: "currency" });
 const tintOf = (asset: { kind: AssetKind }) => ({ "--tint": KIND_STYLE[asset.kind].color }) as CSSProperties;
 
 function Change({ value, previous }: { value: number; previous?: Snapshot["balances"][number] }) {
@@ -47,13 +48,19 @@ export default function WealthUpdate({
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const [snapshot, setSnapshot] = useState(target.snapshot);
-  const [day, setDay] = useState(target.snapshot?.day ?? new Date().toLocaleDateString("en-CA"));
-  const [entries, setEntries] = useState(() => snapshotEntries(target.snapshot));
+  // Updating again on a day that already has a state continues that state.
+  const [opened] = useState(() => {
+    const today = new Date().toLocaleDateString("en-CA");
+    return target.snapshot ?? snapshots.find((item) => item.day === today) ?? { day: today };
+  });
+  const [snapshot, setSnapshot] = useState("id" in opened ? opened : undefined);
+  const [day, setDay] = useState(opened.day);
+  const [entries, setEntries] = useState(() => snapshotEntries(snapshot));
   const [rates, setRates] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState(target.adding ? NEW_ASSET : null);
   const [focus, setFocus] = useState<number>();
   const inputs = useRef(new Map<number, HTMLInputElement>());
+  const rateInputs = useRef(new Map<string, HTMLInputElement>());
   const saveButton = useRef<HTMLButtonElement>(null);
   const draftRow = useRef<HTMLDivElement>(null);
   const returnFocus = useRef(document.activeElement as HTMLElement | null);
@@ -117,17 +124,16 @@ export default function WealthUpdate({
     if (before) setEntries((current) => ({ ...current, [asset.id]: typedAmount(before.amount) }));
   }
 
-  function toggle(asset: Asset) {
-    if (!done(asset)) return keep(asset);
-    setEntries(({ [asset.id]: _, ...rest }) => rest);
-  }
-
-  function advance(asset: Asset, event: KeyboardEvent<HTMLInputElement>) {
+  // Enter walks through the amounts, then the rates, then to saving.
+  function advance(event: KeyboardEvent<HTMLInputElement>, asset?: Asset) {
     if (event.key !== "Enter") return;
     event.preventDefault();
-    if (!done(asset)) keep(asset);
-    const following = shown[shown.indexOf(asset) + 1];
-    (following ? inputs.current.get(following.id) : saveButton.current)?.focus();
+    if (asset && !done(asset)) keep(asset);
+    const order = [
+      ...shown.map((item) => inputs.current.get(item.id)),
+      ...currencies.map((currency) => rateInputs.current.get(currency)),
+    ];
+    (order[order.indexOf(event.currentTarget) + 1] ?? saveButton.current)?.focus();
   }
 
   async function addAsset() {
@@ -203,29 +209,6 @@ export default function WealthUpdate({
                   onChange={(event) => changeDay(event.target.value)}
                   className="h-9 rounded-lg border-0 bg-surface-muted px-2.5 py-0 tabular-nums"
                 />
-                {currencies.map((currency) => (
-                  <Hint
-                    key={currency}
-                    label={
-                      official(currency)
-                        ? `Kurs średni NBP z ${dayLabel(official(currency)!.day)}`
-                        : `Kurs ${currency} / PLN na ${day ? dayLabel(day) : "wybrany dzień"}`
-                    }
-                  >
-                    <label
-                      className={`flex h-9 items-center gap-1.5 rounded-lg bg-surface-muted px-2.5 text-[13px] text-muted ${rates[currency] === undefined || rateValid(currency) ? "" : "ring-1 ring-danger"}`}
-                    >
-                      {currency}
-                      <input
-                        inputMode="decimal"
-                        aria-label={`Kurs ${currency}`}
-                        value={rateText(currency)}
-                        onChange={(event) => setRates({ ...rates, [currency]: event.target.value })}
-                        className="w-15 rounded-none border-0 bg-transparent p-0 text-right text-ink tabular-nums"
-                      />
-                    </label>
-                  </Hint>
-                ))}
                 <Dialog.Close
                   type="button"
                   aria-label="Zamknij"
@@ -285,7 +268,7 @@ export default function WealthUpdate({
                             setEntries((current) => ({ ...current, [asset.id]: text }));
                           }}
                           onFocus={(event) => event.target.select()}
-                          onKeyDown={(event) => advance(asset, event)}
+                          onKeyDown={(event) => advance(event, asset)}
                           className="min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 text-right font-medium tabular-nums placeholder:text-muted/70"
                         />
                         <span className="text-[13px] text-muted">{asset.currency === "PLN" ? "zł" : asset.currency}</span>
@@ -295,22 +278,27 @@ export default function WealthUpdate({
                           <Change value={plnOf(asset)} previous={before} />
                         )}
                       </span>
-                      <Hint label={filled ? "Wyczyść" : "Bez zmian"}>
-                        <button
-                          type="button"
-                          aria-label={filled ? `Wyczyść: ${asset.name}` : `Bez zmian: ${asset.name}`}
-                          aria-pressed={filled}
-                          disabled={!filled && !before}
-                          onClick={() => toggle(asset)}
-                          className={`grid size-8.5 place-items-center rounded-full border-[1.5px] transition-colors ${
-                            filled
-                              ? "border-(--tint) bg-(--tint) text-white"
-                              : "border-line text-muted hover:border-(--tint) hover:text-(--tint)"
-                          }`}
+                      {filled ? (
+                        <span
+                          aria-hidden
+                          className="grid size-8.5 place-items-center rounded-full bg-(--tint) text-white"
                         >
                           <Check size={16} />
-                        </button>
-                      </Hint>
+                        </span>
+                      ) : before && !snapshot ? (
+                        <Hint label="Bez zmian">
+                          <button
+                            type="button"
+                            aria-label={`Bez zmian: ${asset.name}`}
+                            onClick={() => keep(asset)}
+                            className="grid size-8.5 place-items-center rounded-full border-[1.5px] border-line text-muted transition-colors hover:border-(--tint) hover:text-(--tint)"
+                          >
+                            <Equal size={16} />
+                          </button>
+                        </Hint>
+                      ) : (
+                        <span />
+                      )}
                     </div>
                   );
                 })}
@@ -376,6 +364,51 @@ export default function WealthUpdate({
                     <Plus size={18} />
                     Nowy składnik
                   </button>
+                )}
+                {currencies.length > 0 && (
+                  <div className="mt-2 flex shrink-0 flex-col gap-0.5 border-t border-line/60 pt-2">
+                    {currencies.map((currency) => {
+                      const source = official(currency);
+                      const invalid = rates[currency] !== undefined && !rateValid(currency);
+                      return (
+                        <div
+                          key={currency}
+                          className="grid h-13.5 grid-cols-[2.25rem_minmax(0,1fr)_11rem_2.25rem] items-center gap-2.5 px-2 sm:grid-cols-[2.25rem_minmax(0,1fr)_11rem_7rem_2.25rem]"
+                        >
+                          <Coins size={19} className="justify-self-center text-muted" />
+                          <span className="min-w-0 leading-tight">
+                            <span className="block truncate font-medium">Kurs {currency}</span>
+                            <span className="block truncate text-xs text-muted">
+                              {currencyNames.of(currency)}
+                              {source && ` · NBP z ${dayLabel(source.day)}`}
+                            </span>
+                          </span>
+                          <label
+                            className={`flex h-9.5 items-center gap-1.5 rounded-lg border bg-surface px-3 transition focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20 ${invalid ? "border-danger" : "border-line"}`}
+                          >
+                            <input
+                              ref={(element) => {
+                                if (element) rateInputs.current.set(currency, element);
+                                else rateInputs.current.delete(currency);
+                              }}
+                              inputMode="decimal"
+                              aria-label={`Kurs ${currency}`}
+                              placeholder="—"
+                              value={rateText(currency)}
+                              onChange={(event) => {
+                                const text = event.target.value;
+                                setRates((current) => ({ ...current, [currency]: text }));
+                              }}
+                              onFocus={(event) => event.target.select()}
+                              onKeyDown={(event) => advance(event)}
+                              className="min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 text-right font-medium tabular-nums placeholder:text-muted/70"
+                            />
+                            <span className="text-[13px] text-muted">zł</span>
+                          </label>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
               <Notice error={action.error || adding.error} />
