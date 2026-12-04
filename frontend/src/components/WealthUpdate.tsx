@@ -99,6 +99,10 @@ export default function WealthUpdate({
   const plnOf = (asset: Asset) => Math.round(Number(amountOf(asset) ?? 0) * rateOf(asset.currency) * 100) / 100;
   const total = included.reduce((sum, asset) => sum + plnOf(asset), 0);
   const change = base ? total - Number(base.total) : 0;
+  // Only a new state can copy an amount from the previous one, so a correction needs no column for it.
+  const rowGrid = snapshot
+    ? "grid-cols-[2.25rem_minmax(0,1fr)_11rem] sm:grid-cols-[2.25rem_minmax(0,1fr)_11rem_7rem]"
+    : "grid-cols-[2.25rem_minmax(0,1fr)_11rem_2.25rem] sm:grid-cols-[2.25rem_minmax(0,1fr)_11rem_7rem_2.25rem]";
 
   useEffect(() => {
     const input = focus === undefined ? undefined : inputs.current.get(focus);
@@ -236,7 +240,7 @@ export default function WealthUpdate({
                     <div
                       key={asset.id}
                       style={tintOf(asset)}
-                      className={`grid h-13.5 shrink-0 grid-cols-[2.25rem_minmax(0,1fr)_11rem_2.25rem] items-center gap-2.5 rounded-xl px-2 transition-colors sm:grid-cols-[2.25rem_minmax(0,1fr)_11rem_7rem_2.25rem] ${filled ? "bg-tint" : ""}`}
+                      className={`grid h-13.5 shrink-0 items-center gap-2.5 rounded-xl px-2 transition-colors ${rowGrid} ${filled ? "bg-tint" : ""}`}
                     >
                       <Icon size={19} className="justify-self-center text-(--tint)" />
                       <span className="min-w-0 leading-tight">
@@ -278,14 +282,7 @@ export default function WealthUpdate({
                           <Change value={plnOf(asset)} previous={before} />
                         )}
                       </span>
-                      {filled ? (
-                        <span
-                          aria-hidden
-                          className="grid size-8.5 place-items-center rounded-full bg-(--tint) text-white"
-                        >
-                          <Check size={16} />
-                        </span>
-                      ) : before && !snapshot ? (
+                      {snapshot ? null : !filled && before ? (
                         <Hint label="Bez zmian">
                           <button
                             type="button"
@@ -373,7 +370,7 @@ export default function WealthUpdate({
                       return (
                         <div
                           key={currency}
-                          className="grid h-13.5 grid-cols-[2.25rem_minmax(0,1fr)_11rem_2.25rem] items-center gap-2.5 px-2 sm:grid-cols-[2.25rem_minmax(0,1fr)_11rem_7rem_2.25rem]"
+                          className={`grid h-13.5 items-center gap-2.5 px-2 ${rowGrid}`}
                         >
                           <Coins size={19} className="justify-self-center text-muted" />
                           <span className="min-w-0 leading-tight">
