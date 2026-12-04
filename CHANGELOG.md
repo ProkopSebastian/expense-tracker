@@ -1,3 +1,14 @@
+## v0.8.1 — 05.12.2026
+
+- feat: nowe okno wyboru kategorii - kafelki z kolorowymi ikonami, wyszukiwarka, ostatnio używane i propozycja AI w jednym miejscu
+- feat: własne kategorie i podkategorie z dowolnym kolorem i ikoną, a istniejące kategorie można edytować
+- feat: kolejność kategorii w oknie wyboru można ustawić, przeciągając kafelki
+- feat: majątek na kafelkach - każdy składnik pokazuje kwotę, zmianę i mały wykres, a obok wykresu widać podział na rodzaje
+- feat: aktualizacja majątku w jednym oknie - wszystkie składniki na jednej liście, widać, które są już wpisane, a Enter przechodzi do następnego
+- feat: kliknięcie punktu na wykresie majątku otwiera stan z tego dnia do poprawy
+- feat: w „Do klasyfikacji” uzasadnienie propozycji AI pokazuje się po najechaniu na kategorię zamiast podpisu pod każdym wierszem
+- fix: podkategorie można dodawać tylko do wydatków i przychodów, więc podkategoria przelewu nie zawyża już sum
+
 ## v0.8.0 — 27.11.2026
 
 - feat: okno otwiera się tak, jak zostało zamknięte - w tym samym rozmiarze, zmaksymalizowane albo na pełnym ekranie
