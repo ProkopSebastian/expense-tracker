@@ -30,6 +30,8 @@ from .web_models import (
     CashExchange,
     CashForeignWithdrawal,
     CategoryEntry,
+    CategoryOrder,
+    CategoryStyle,
     Decision,
     GroupEntry,
     GroupUpdate,
@@ -107,6 +109,7 @@ def meta(db: DB):
     ]
     return {
         "categories": ledger.categories(db),
+        "category_order": ledger.category_order(db),
         "accounts": accounts,
         "ai_enabled": bool(settings.openai_api_key),
     }
@@ -139,6 +142,16 @@ def manual(entry: ManualEntry, db: DB):
 @router.post("/categories", status_code=201)
 def create_category(entry: CategoryEntry, db: DB):
     return service.add_category(db, entry)
+
+
+@router.put("/categories/{key}")
+def update_category(key: str, style: CategoryStyle, db: DB):
+    return service.update_category(db, key, style)
+
+
+@router.put("/category-order")
+def reorder_categories(order: CategoryOrder, db: DB):
+    return service.reorder_categories(db, order)
 
 
 @router.put("/transactions/{tid}")

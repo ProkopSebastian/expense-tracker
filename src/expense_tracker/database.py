@@ -22,7 +22,7 @@ CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(booking_date);
 CREATE TABLE IF NOT EXISTS categories (
     key TEXT PRIMARY KEY, label TEXT NOT NULL, parent_key TEXT REFERENCES categories(key),
     kind TEXT NOT NULL CHECK(kind IN ('expense', 'income', 'transfer', 'adjustment')),
-    icon TEXT, color TEXT, is_custom INTEGER NOT NULL DEFAULT 0
+    icon TEXT, color TEXT, is_custom INTEGER NOT NULL DEFAULT 0, position INTEGER
 );
 CREATE TABLE IF NOT EXISTS transaction_decisions (
     transaction_id INTEGER PRIMARY KEY REFERENCES transactions(id),
@@ -270,6 +270,12 @@ def _migrate_category_presentation(connection: sqlite3.Connection) -> None:
         connection.execute("ALTER TABLE categories ADD COLUMN is_custom INTEGER NOT NULL DEFAULT 0")
 
 
+def _migrate_category_position(connection: sqlite3.Connection) -> None:
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(categories)")}
+    if "position" not in columns:
+        connection.execute("ALTER TABLE categories ADD COLUMN position INTEGER")
+
+
 def _migrate_wallet_exchange_case_kind(connection: sqlite3.Connection) -> None:
     row = connection.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='cases'").fetchone()
     if row is None or "wallet_exchange" in row["sql"]:
@@ -417,6 +423,7 @@ _MIGRATIONS: tuple[Callable[[sqlite3.Connection], None], ...] = (
     _migrate_bank_account_names,
     _migrate_case_booked_on,
     _migrate_drop_deleted_transactions,
+    _migrate_category_position,
 )
 _TABLE_REBUILDS = frozenset({_migrate_wallet_exchange_case_kind})
 

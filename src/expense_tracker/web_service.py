@@ -11,7 +11,7 @@ from . import cash_service, ledger
 from .cash_flows import OFF_BALANCE
 from .ledger_view import display_title, visible_counterparty
 from .llm.prompts import PROMPT_VERSION
-from .web_models import CategoryEntry, Decision, GroupEntry, GroupUpdate, ManualEntry
+from .web_models import CategoryEntry, CategoryOrder, CategoryStyle, Decision, GroupEntry, GroupUpdate, ManualEntry
 
 HOME_CURRENCY = "PLN"
 
@@ -59,6 +59,25 @@ def add_category(db: sqlite3.Connection, entry: CategoryEntry) -> dict[str, obje
         "color": entry.color,
         "is_custom": True,
     }
+
+
+def update_category(db: sqlite3.Connection, key: str, style: CategoryStyle) -> dict[str, object]:
+    category_exists(db, key)
+    db.execute(
+        "UPDATE categories SET label=?, icon=?, color=? WHERE key=?",
+        (style.label, style.icon, style.color, key),
+    )
+    db.commit()
+    return next(category for category in ledger.categories(db) if category["key"] == key)
+
+
+
+def reorder_categories(db: sqlite3.Connection, order: CategoryOrder) -> list[str]:
+    for key in order.keys:
+        category_exists(db, key)
+    db.executemany("UPDATE categories SET position=? WHERE key=?", enumerate(order.keys))
+    db.commit()
+    return ledger.category_order(db)
 
 
 def transaction_exists(db: sqlite3.Connection, tid: int) -> None:

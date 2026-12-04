@@ -84,7 +84,9 @@ def create_app(database_path: Path | None = None, configuration_dir: Path | None
                 backup = await run_in_threadpool(backup_database, path, "action")
                 response = await call_next(request)
                 if request.url.path != "/api/undo":
-                    label = describe_action(request.method, request.url.path)
+                    # The matched route's template names the action even when its parameters are not numbers.
+                    route = request.scope.get("route")
+                    label = describe_action(request.method, getattr(route, "path", request.url.path))
                     await run_in_threadpool(record_undo, path, backup, label)
                 return response
         return await call_next(request)

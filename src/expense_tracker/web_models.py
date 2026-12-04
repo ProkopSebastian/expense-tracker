@@ -13,11 +13,18 @@ Kind = Literal["shared_purchase", "reimbursement", "refund", "own_transfer", "pa
 Role = Literal["purchase", "received_reimbursement", "paid_settlement", "received_refund", "account_transfer"]
 
 
-class CategoryEntry(BaseModel):
+class CategoryStyle(BaseModel):
     label: Text
-    parent_key: str | None = None
     icon: Annotated[str, StringConstraints(min_length=1, max_length=40)]
     color: Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
+
+
+class CategoryEntry(CategoryStyle):
+    parent_key: str | None = None
+
+
+class CategoryOrder(BaseModel):
+    keys: Annotated[list[str], Field(max_length=500)]
 
 
 class Decision(BaseModel):

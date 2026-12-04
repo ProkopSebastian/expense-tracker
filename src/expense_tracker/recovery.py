@@ -64,6 +64,9 @@ def digest(connection: sqlite3.Connection) -> str:
 ACTION_LABELS: dict[tuple[str, str], str] = {
     ("POST", "/api/transactions"): "Dodanie transakcji ręcznej",
     ("PUT", "/api/transactions/{}/category"): "Zmiana kategorii transakcji",
+    ("POST", "/api/categories"): "Dodanie kategorii",
+    ("PUT", "/api/categories/{}"): "Edycja kategorii",
+    ("PUT", "/api/category-order"): "Zmiana kolejności kategorii",
     ("POST", "/api/cases"): "Utworzenie grupy transakcji",
     ("DELETE", "/api/cases/{}"): "Rozwiązanie grupy transakcji",
     ("PUT", "/api/cases/{}"): "Zmiana grupy transakcji",
@@ -100,7 +103,9 @@ ACTION_LABELS: dict[tuple[str, str], str] = {
 
 
 def describe_action(method: str, path: str) -> str:
-    generic = "/".join("{}" if segment.isdigit() else segment for segment in path.split("/"))
+    generic = "/".join(
+        "{}" if segment.isdigit() or segment.startswith("{") else segment for segment in path.split("/")
+    )
     label = ACTION_LABELS.get((method, generic))
     return label or "Zmiana danych"
 

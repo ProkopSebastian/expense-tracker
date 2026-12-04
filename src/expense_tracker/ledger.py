@@ -5,6 +5,7 @@ import re
 import sqlite3
 import unicodedata
 import uuid
+from collections import Counter
 from contextlib import nullcontext
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -134,6 +135,32 @@ def categories(connection: sqlite3.Connection) -> list[dict[str, object]]:
         "SELECT key, label, parent_key, kind, icon, color, is_custom FROM categories ORDER BY label"
     ).fetchall()
     return [{**dict(row), "is_custom": bool(row["is_custom"])} for row in rows]
+
+
+
+def category_order(connection: sqlite3.Connection) -> list[str]:
+    rows = connection.execute(
+        """SELECT c.key, c.label, c.parent_key, c.position, COUNT(d.transaction_id) AS uses
+           FROM categories c
+           LEFT JOIN transaction_decisions d ON d.category_key = c.key AND d.status = 'approved'
+           GROUP BY c.key"""
+    ).fetchall()
+    parents = {row["key"]: row["parent_key"] for row in rows}
+
+    def root(key: str) -> str:
+        while parents[key] in parents:
+            key = parents[key]
+        return key
+
+    uses: Counter[str] = Counter()
+    for row in rows:
+        uses[root(row["key"])] += row["uses"]
+    roots = [row for row in rows if row["parent_key"] not in parents]
+    # A root the user has placed keeps its place; the rest follow by how often they are used.
+    roots.sort(
+        key=lambda row: (row["position"] is None, row["position"] or 0, -uses[row["key"]], row["label"].casefold())
+    )
+    return [row["key"] for row in roots]
 
 
 def transactions(connection: sqlite3.Connection) -> list[dict[str, object]]:
