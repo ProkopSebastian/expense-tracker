@@ -43,6 +43,9 @@ def add_category(db: sqlite3.Connection, entry: CategoryEntry) -> dict[str, obje
         parent = db.execute("SELECT kind FROM categories WHERE key=?", (entry.parent_key,)).fetchone()
         if not parent:
             raise ValueError("Nieznana kategoria nadrzędna.")
+        # Transfers and adjustments are recognised by their own keys, so a child of one would count as spending.
+        if parent["kind"] not in ("expense", "income"):
+            raise ValueError("Ta kategoria nie może mieć podkategorii.")
         kind = parent["kind"]
     key = _slugify_unique(db, entry.label)
     db.execute(

@@ -537,7 +537,7 @@ export function CategorySelect({
                   {panel}
                 </div>
                 <div className="mt-auto flex flex-col gap-1 pt-3">
-                  {activeNode && (
+                  {(activeNode?.category.kind === "expense" || activeNode?.category.kind === "income") && (
                     <button
                       type="button"
                       onClick={() => setEditor({ parent: activeNode.category, label: "" })}
