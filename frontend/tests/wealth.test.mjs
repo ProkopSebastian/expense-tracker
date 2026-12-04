@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { displayedBalance, snapshotAmounts, snapshotRate } from "../src/wealthFormState.ts";
+import { displayedBalance, earlierState, snapshotEntries, snapshotRate } from "../src/wealthFormState.ts";
 
 const missing = {
   id: 1, name: "Konto", kind: "account", currency: "PLN", institution: null, is_active: true,
@@ -17,8 +17,16 @@ const snapshot = {
   balances: [{ asset_id: 2, amount: "0", pln: "0" }], rates: { EUR: "4.20" },
 };
 
+const older = {
+  ...snapshot, id: 1, day: "2026-01-01",
+  balances: [{ asset_id: 1, amount: "100", pln: "100" }],
+};
+
 test("new entry preserves missing amounts and zero from the last complete snapshot", () => {
-  assert.deepEqual(snapshotAmounts([missing, zero, added, archived], snapshot), { 2: "0" });
+  const { base, balances } = earlierState([older, snapshot], "2026-03-01");
+  assert.equal(base, snapshot);
+  assert.deepEqual([...balances.keys()], [2]);
+  assert.equal(balances.get(2).amount, "0");
   assert.equal(displayedBalance(missing, snapshot.day), null);
   assert.equal(displayedBalance(added, snapshot.day), null);
   assert.equal(displayedBalance(zero, snapshot.day)?.amount, "0");
@@ -26,8 +34,8 @@ test("new entry preserves missing amounts and zero from the last complete snapsh
 
 test("editing historical data includes archived assets and their original amounts", () => {
   const historical = { ...snapshot, balances: [{ asset_id: 4, amount: "100", pln: "100" }] };
-  assert.deepEqual(snapshotAmounts([archived], historical, true), { 4: "100" });
-  assert.deepEqual(snapshotAmounts([archived], historical), {});
+  assert.deepEqual(snapshotEntries(historical), { 4: "100,00" });
+  assert.equal(earlierState([older, historical], historical.day, historical).base, older);
   assert.equal(displayedBalance(archived, snapshot.day)?.day, "2026-01-01");
 });
 

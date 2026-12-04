@@ -17,9 +17,19 @@ const compactMoney = new Intl.NumberFormat("pl-PL", {
   currency: "PLN",
 });
 
-export default function WealthChart({ snapshots }: { snapshots: Snapshot[] }) {
+export default function WealthChart({
+  snapshots,
+  onPick,
+}: {
+  snapshots: Snapshot[];
+  onPick?: (snapshot: Snapshot) => void;
+}) {
   const container = useRef<HTMLDivElement>(null);
+  const pick = useRef(onPick);
   const themeSignal = useThemeSignal();
+  useEffect(() => {
+    pick.current = onPick;
+  });
   useEffect(() => {
     if (!container.current || !snapshots.length) return;
     const chart = echarts.init(container.current, undefined, {
@@ -84,6 +94,22 @@ export default function WealthChart({ snapshots }: { snapshots: Snapshot[] }) {
         },
       ],
     });
+    // A click anywhere in a point's column picks it, so a point need not be hit exactly.
+    const nearest = (offsetX: number, offsetY: number) => {
+      if (!chart.containPixel("grid", [offsetX, offsetY])) return undefined;
+      const [time] = chart.convertFromPixel("grid", [offsetX, offsetY]);
+      return snapshots.reduce((best, snapshot) =>
+        Math.abs(Date.parse(snapshot.day) - time) < Math.abs(Date.parse(best.day) - time) ? snapshot : best,
+      );
+    };
+    const zr = chart.getZr();
+    zr.on("mousemove", (event) => {
+      if (pick.current && nearest(event.offsetX, event.offsetY)) zr.setCursorStyle("pointer");
+    });
+    zr.on("click", (event) => {
+      const snapshot = nearest(event.offsetX, event.offsetY);
+      if (snapshot) pick.current?.(snapshot);
+    });
     const observer = new ResizeObserver(() => chart.resize());
     const observeResizes = () => observer.observe(container.current!);
     chart.on("finished", observeResizes);
@@ -96,7 +122,7 @@ export default function WealthChart({ snapshots }: { snapshots: Snapshot[] }) {
   const last = snapshots.at(-1);
   return (
     <div
-      className="h-[260px]"
+      className="h-55"
       ref={container}
       role="img"
       aria-label={

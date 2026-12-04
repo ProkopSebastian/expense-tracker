@@ -23,6 +23,7 @@ import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "r
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, GripVertical, Pencil, Plus, Search, X } from "lucide-react";
 import CategoryIcon from "./CategoryIcon";
+import { TOOLTIP_CLASS } from "./Hint";
 import CategoryEditor, { type EditorTarget } from "./CategoryEditor";
 import { buildCategoryTree, Notice, type CategoryNode } from "./Forms";
 import { nodeColor } from "../categoryPresentation";
@@ -72,9 +73,6 @@ const tintOf = (category: Category) =>
 function descendants(node: CategoryNode, depth = 1): { category: Category; depth: number }[] {
   return node.children.flatMap((child) => [{ category: child.category, depth }, ...descendants(child, depth + 1)]);
 }
-
-const TOOLTIP_CLASS =
-  "z-80 max-w-85 rounded-lg bg-ink px-2.5 py-1.5 text-[12.5px] leading-snug text-surface shadow-xl data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in motion-reduce:animate-none";
 
 // Shows the whole text on hover only when the layout had to cut it.
 function FullTextOnHover({ text, className }: { text: string; className: string }) {
